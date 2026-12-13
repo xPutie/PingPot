@@ -42,7 +42,8 @@ data class PersistedState(
     val voicebotEndpoint: String = "",
     val voicebotApiKey: String = "",
     val voicebotCampaignId: String = "",
-    val voicebotScript: String = "Chao bbb, khoan vay cua quy khach tai SEasy da den han thanh toan truoc ngay {ngay_mai}. Vui long lien he Zalo 0346843857 de duoc ho tro."
+    val voicebotScript: String = "Chao bbb, khoan vay cua quy khach tai SEasy da den han thanh toan truoc ngay {ngay_mai}. Vui long lien he Zalo 0346843857 de duoc ho tro.",
+    val christmasMode: Boolean = true
 ) {
     companion object {
         fun defaultTemplates(): List<SmsTemplate> = listOf(
@@ -228,6 +229,7 @@ class AppRepository(context: Context) {
         root.put("voicebotApiKey", state.voicebotApiKey)
         root.put("voicebotCampaignId", state.voicebotCampaignId)
         root.put("voicebotScript", state.voicebotScript)
+        root.put("christmasMode", state.christmasMode)
 
         val recentObj = JSONObject()
         val cutoff = System.currentTimeMillis() - 14L * 24 * 60 * 60 * 1000
@@ -487,7 +489,8 @@ class AppRepository(context: Context) {
             voicebotScript = root.optString(
                 "voicebotScript",
                 "Chao bbb, khoan vay cua quy khach tai SEasy da den han thanh toan truoc ngay {ngay_mai}. Vui long lien he Zalo 0346843857 de duoc ho tro."
-            )
+            ),
+            christmasMode = root.optBoolean("christmasMode", true)
         )
     }
 }

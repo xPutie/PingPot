@@ -25,7 +25,7 @@ object AppNotificationHelper {
             if (manager.getNotificationChannel(ALERT_CHANNEL_ID) == null) {
                 val channel = NotificationChannel(
                     ALERT_CHANNEL_ID,
-                    "Thông báo Putie Debt",
+                    "Thông báo PingBot",
                     NotificationManager.IMPORTANCE_HIGH
                 ).apply {
                     description = "Thông báo hoàn tất đợt gửi SMS và tin nhắn phản hồi từ khách hàng"
@@ -70,7 +70,7 @@ object AppNotificationHelper {
         }
         val notification = NotificationCompat.Builder(context, ALERT_CHANNEL_ID)
             .setSmallIcon(R.drawable.putie_logo)
-            .setContentTitle("Putie Debt · Hoàn tất đợt gửi SMS")
+            .setContentTitle("PingBot · Hoàn tất đợt gửi SMS")
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setPriority(NotificationCompat.PRIORITY_HIGH)

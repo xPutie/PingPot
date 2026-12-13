@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -67,6 +68,7 @@ import androidx.core.content.FileProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.simflow.sms.ui.AppTab
 import com.simflow.sms.ui.MainViewModel
+import com.simflow.sms.ui.components.ChristmasStarAccent
 import com.simflow.sms.ui.screens.HistoryDialerScreen
 import com.simflow.sms.ui.screens.HomeScreen
 import com.simflow.sms.ui.screens.SettingsScreen
@@ -196,15 +198,27 @@ class MainActivity : ComponentActivity() {
                                     AppTab.HISTORY -> Icons.Rounded.History
                                     AppTab.SETTINGS -> Icons.Rounded.Settings
                                 }
+                                val isSelected = uiState.currentTab == tab
                                 NavigationBarItem(
-                                    selected = uiState.currentTab == tab,
+                                    selected = isSelected,
                                     onClick = { vm.selectTab(tab) },
-                                    icon = { Icon(icon, contentDescription = tab.label) },
+                                    icon = {
+                                        Box {
+                                            Icon(icon, contentDescription = tab.label)
+                                            if (uiState.christmasMode && isSelected) {
+                                                ChristmasStarAccent(
+                                                    modifier = Modifier
+                                                        .align(Alignment.TopEnd)
+                                                        .offset(x = 6.dp, y = (-4).dp)
+                                                )
+                                            }
+                                        }
+                                    },
                                     label = { Text(tab.label, fontSize = 11.sp) },
                                     colors = NavigationBarItemDefaults.colors(
-                                        selectedIconColor = SimFlowColors.Primary,
-                                        selectedTextColor = SimFlowColors.Primary,
-                                        indicatorColor = SimFlowColors.PrimaryContainer,
+                                        selectedIconColor = if (uiState.christmasMode) Color(0xFFE60012) else SimFlowColors.Primary,
+                                        selectedTextColor = if (uiState.christmasMode) Color(0xFFE60012) else SimFlowColors.Primary,
+                                        indicatorColor = if (uiState.christmasMode) Color(0xFFFDE8EA) else SimFlowColors.PrimaryContainer,
                                         unselectedIconColor = SimFlowColors.TextSecondary,
                                         unselectedTextColor = SimFlowColors.TextSecondary
                                     )
