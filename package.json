@@ -1,0 +1,10 @@
+{
+  "name": "simflow-sms",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SIMFlow SMS - Android Dual-SIM Automation App & UI Preview",
+  "scripts": {
+    "dev": "node preview/dev-server.mjs",
+    "preview": "node preview/dev-server.mjs"
+  }
+}

@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Putie Debt — Hệ thống SMS &amp; Zalo (by Putie)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap"
+    rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+
+<body class="bg-[#EEF2F6] text-slate-900 antialiased min-h-screen p-3 sm:p-6">
+  <div class="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+    <!-- Left Guide Panel -->
+    <aside class="lg:col-span-5 space-y-4">
+      <div class="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm space-y-4">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-blue-600 to-blue-700 flex items-center justify-center shadow-sm shrink-0">
+            <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none">
+              <path d="M7 5h6.5a4.5 4.5 0 010 9H10v4.5L7 20V5z" fill="currentColor"/>
+              <rect x="16.5" y="5" width="2" height="4" rx="1" fill="#34D399"/>
+              <rect x="19.5" y="3.5" width="2" height="5.5" rx="1" fill="#E0F2FE"/>
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-lg font-bold text-slate-900">Putie Debt</h1>
+            <p class="text-xs text-slate-500">SMS &amp; Zalo Automation</p>
+          </div>
+        </div>
+
+        <p class="text-sm leading-relaxed text-slate-600">
+          Thiết kế lại hoàn toàn theo phong cách <strong class="text-slate-900">Sáng sủa, dễ đọc, chuẩn Material
+            3</strong>: nền trắng dịu mắt, nút bấm tiếng Việt rõ nghĩa, quy trình 3 bước tuần tự ai cũng dùng được ngay.
+        </p>
+
+        <div class="space-y-2 pt-1">
+          <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Bấm thử từng bước</div>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="switchTab('home')"
+              class="text-left px-3.5 py-2.5 rounded-2xl border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-300 transition text-xs font-semibold text-slate-700">
+              1. Trang chủ &amp; Công cụ
+            </button>
+            <button onclick="switchTab('sms'); setSmsStep(1)"
+              class="text-left px-3.5 py-2.5 rounded-2xl border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-300 transition text-xs font-semibold text-slate-700">
+              2. Chọn khách &amp; Chia SIM
+            </button>
+            <button onclick="switchTab('sms'); setSmsStep(2)"
+              class="text-left px-3.5 py-2.5 rounded-2xl border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-300 transition text-xs font-semibold text-slate-700">
+              3. Mẫu tin &amp; Giãn cách
+            </button>
+            <button onclick="switchTab('sms'); setSmsStep(3)"
+              class="text-left px-3.5 py-2.5 rounded-2xl border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-300 transition text-xs font-semibold text-slate-700">
+              4. Chạy gửi SMS
+            </button>
+            <button onclick="switchTab('tools')"
+              class="text-left px-3.5 py-2.5 rounded-2xl border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-300 transition text-xs font-semibold text-slate-700">
+              5. Lịch sử &amp; Gọi điện
+            </button>
+            <button onclick="switchTab('settings')"
+              class="text-left px-3.5 py-2.5 rounded-2xl border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-300 transition text-xs font-semibold text-slate-700">
+              6. Quyền &amp; Cài đặt
+            </button>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Right Panel: Clean Android Phone Frame -->
+    <main class="lg:col-span-7 flex justify-center">
+      <div
+        class="w-full max-w-[390px] bg-[#F4F6F9] text-slate-900 rounded-[38px] border-[8px] border-slate-800 shadow-2xl overflow-hidden flex flex-col"
+        style="height: 760px;">
+
+        <!-- Clean Light Status Bar -->
+        <div
+          class="px-6 pt-3 pb-2 flex items-center justify-between text-xs text-slate-700 bg-white border-b border-slate-100 shrink-0">
+          <span class="font-semibold tabular-nums">10:30</span>
+          <div class="flex items-center gap-1.5 text-[11px] font-semibold">
+            <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">SIM 1:
+              Viettel</span>
+            <span class="px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200">SIM 2: Mobi</span>
+          </div>
+        </div>
+
+        <!-- Screen Content -->
+        <div id="phone-body" class="flex-1 overflow-y-auto no-scrollbar px-4 py-4 space-y-3.5">
+          <!-- Rendered by JS -->
+        </div>
+
+        <!-- Modal -->
+        <div id="modal-overlay"
+          class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-[1px] flex items-end sm:items-center justify-center p-3">
+          <div id="modal-box"
+            class="w-full max-w-[370px] bg-white border border-slate-200 rounded-3xl p-5 text-slate-900 space-y-3.5 shadow-xl">
+          </div>
+        </div>
+
+        <!-- Bottom Navigation (Clean Light Material 3 - 5 Tabs) -->
+        <nav class="shrink-0 bg-white border-t border-slate-200 px-1.5 py-1.5 grid grid-cols-5 gap-0.5"
+          aria-label="Điều hướng">
+          <button onclick="switchTab('home')" id="nav-home"
+            class="nav-btn min-h-[52px] rounded-2xl flex flex-col items-center justify-center gap-1 text-[10px] font-semibold transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+            </svg>
+            <span>Trang chủ</span>
+          </button>
+          <button onclick="switchTab('sms')" id="nav-sms"
+            class="nav-btn min-h-[52px] rounded-2xl flex flex-col items-center justify-center gap-1 text-[10px] font-semibold transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M8 10h.01M12 10h.01M16 10h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+            </svg>
+            <span>Gửi SMS</span>
+          </button>
+          <button onclick="switchTab('zalo')" id="nav-zalo"
+            class="nav-btn min-h-[52px] rounded-2xl flex flex-col items-center justify-center gap-1 text-[10px] font-semibold transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+            </svg>
+            <span>Zalo</span>
+          </button>
+          <button onclick="switchTab('tools')" id="nav-tools"
+            class="nav-btn min-h-[52px] rounded-2xl flex flex-col items-center justify-center gap-1 text-[10px] font-semibold transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span>Lịch sử</span>
+          </button>
+          <button onclick="switchTab('settings')" id="nav-settings"
+            class="nav-btn min-h-[52px] rounded-2xl flex flex-col items-center justify-center gap-1 text-[10px] font-semibold transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+            <span>Cài đặt</span>
+          </button>
+        </nav>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const state = {
+      tab: 'home',
+      smsStep: 1,
+      fileName: 'KhachHang_Thang12.xlsx',
+      carrierFilter: 'all',
+      search: '',
+      selectedTemplateId: 'tpl1',
+      stripDiacritics: true,
+      delayMode: 'random',
+      fixedDelay: 35,
+      minDelay: 25,
+      maxDelay: 50,
+      simMode: 'match',
+      sending: false,
+      sentCount: 0,
+      failedCount: 0,
+      sendTimer: null,
+      screenOffSend: true,
+      vibrateDone: true,
+      autoStopErrors: 5,
+      batchRotateCount: 5,
+      cooldownEveryCount: 20,
+      cooldownPauseSec: 90,
+      zaloFilter: 'all',
+      zaloContacts: [
+        { id: 1, name: 'Nguyễn Thị Hồng Nhung', phone: '0853935564', zaloStatus: 'Chưa tìm', selected: true },
+        { id: 2, name: 'Nguyễn Tiến Dũng', phone: '0358486694', zaloStatus: 'Có Zalo', selected: true },
+        { id: 3, name: 'Nguyễn Duy Phú', phone: '0926649409', zaloStatus: 'Đã nhắn', selected: false },
+        { id: 4, name: 'Nguyễn Minh Quân', phone: '0904374651', zaloStatus: 'Không Zalo', selected: false }
+      ],
+      contacts: [
+        { id: 1, cccd: '0481xxxx6770', name: 'Nguyễn Huỳnh Bảo Ngọc', phone: '0935373099', carrier: 'Mobifone', sim: 2, selected: true, status: 'pending' },
+        { id: 2, cccd: '0703xxxx4715', name: 'Nguyễn Thị Hồng Nhung', phone: '0853935564', carrier: 'Vinaphone', sim: 2, selected: true, status: 'pending' },
+        { id: 3, cccd: '0360xxxx4693', name: 'Nguyễn Tiến Dũng', phone: '0379692015', carrier: 'Viettel', sim: 1, selected: true, status: 'pending' },
+        { id: 4, cccd: '0562xxxx5941', name: 'Nguyễn Duy Phú', phone: '0926649409', carrier: 'Vietnamobile', sim: 1, selected: true, status: 'pending' },
+        { id: 5, cccd: '0830xxxx2269', name: 'Nguyễn Minh Quân', phone: '0943474651', carrier: 'Vinaphone', sim: 2, selected: true, status: 'pending' },
+        { id: 6, cccd: '0402xxxx3599', name: 'Trần Quốc Huy', phone: '0923453068', carrier: 'Vietnamobile', sim: 1, selected: false, status: 'pending' },
+      ],
+      templates: [
+        { id: 'tpl1', name: 'Nhắc nợ kỳ hạn', body: 'Thong bao den Ong/Ba bbb (CCCD: aaa, SDT: ccc): Khoan vay cua Quy khach da den han thanh toan. Vui long thanh toan dung han de tranh phat sinh phi.' },
+        { id: 'tpl2', name: 'Thông báo quá hạn', body: 'Kinh gui Ong/Ba bbb (CCCD: aaa), ho so cua Quy khach hien dang qua han thanh toan. Vui long lien he lai SDT nay hoac thanh toan ngay trong hom nay.' },
+        { id: 'tpl3', name: 'Đối chiếu hồ sơ', body: 'Chao bbb (CCCD: aaa, SDT: ccc), chung toi da ghi nhan ho so can doi chieu. Vui long phan hoi som de duoc ho tro phuong an thanh toan.' }
+      ],
+      logs: [
+        { time: '10:21:10', name: 'Phạm Văn An', phone: '0988123456', sim: 'SIM 1 · Viettel', status: 'Đã nhận' },
+        { time: '10:20:28', name: 'Đỗ Thu Hà', phone: '0903654321', sim: 'SIM 2 · MobiFone', status: 'Đã gửi' },
+        { time: '10:19:45', name: 'Vũ Quang Huy', phone: '0398582804', sim: 'SIM 1 · Viettel', status: 'Lỗi (Mất sóng)' }
+      ]
+    };
+
+    function carrierPill(c) {
+      const map = {
+        Viettel: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        Vinaphone: 'bg-sky-50 text-sky-700 border-sky-200',
+        Mobifone: 'bg-amber-50 text-amber-700 border-amber-200',
+        Vietnamobile: 'bg-rose-50 text-rose-700 border-rose-200',
+      };
+      return map[c] || 'bg-slate-100 text-slate-600 border-slate-200';
+    }
+
+    function switchTab(t) { state.tab = t; render(); }
+    function setSmsStep(step) { state.smsStep = step; render(); }
+    function assignByCarrier() {
+      state.contacts.forEach(c => {
+        c.sim = (c.carrier === 'Viettel' || c.carrier === 'Vietnamobile') ? 1 : 2;
+      });
+      render();
+    }
+    function toggleContact(id) {
+      const c = state.contacts.find(x => x.id === id);
+      if (c) c.selected = !c.selected;
+      render();
+    }
+    function toggleSimContact(id) {
+      const c = state.contacts.find(x => x.id === id);
+      if (c) c.sim = c.sim === 1 ? 2 : 1;
+      render();
+    }
+
+    function startSending() {
+      if (state.sending) return;
+      state.sending = true;
+      state.sentCount = 0;
+      state.failedCount = 0;
+      const targets = state.contacts.filter(c => c.selected);
+      targets.forEach(c => c.status = 'queued');
+      render();
+      let idx = 0;
+      state.sendTimer = setInterval(() => {
+        if (!state.sending || idx >= targets.length) {
+          clearInterval(state.sendTimer);
+          state.sending = false;
+          render();
+          return;
+        }
+        const item = targets[idx];
+        const ok = idx !== 2;
+        item.status = ok ? 'sent' : 'failed';
+        if (ok) state.sentCount++; else state.failedCount++;
+        state.logs.unshift({
+          time: new Date().toLocaleTimeString('vi-VN', { hour12: false }),
+          name: item.name,
+          phone: item.phone,
+          sim: item.sim === 1 ? 'SIM 1 · Viettel' : 'SIM 2 · MobiFone',
+          status: ok ? 'Đã gửi' : 'Lỗi'
+        });
+        idx++;
+        render();
+      }, 850);
+    }
+
+    function stopSending() {
+      state.sending = false;
+      if (state.sendTimer) clearInterval(state.sendTimer);
+      render();
+    }
+
+    function stripAccents(str) {
+      return String(str || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D');
+    }
+
+    function renderTemplateText(tplBody, c, noAccent) {
+      let text = String(tplBody || '')
+        .replace(/\{aaa\}/gi, c.cccd).replace(/\baaa\b/gi, c.cccd)
+        .replace(/\{bbb\}/gi, c.name).replace(/\bbbb\b/gi, c.name)
+        .replace(/\{ccc\}/gi, c.phone).replace(/\bccc\b/gi, c.phone);
+      return noAccent ? stripAccents(text) : text;
+    }
+
+    function openTemplateModal(tplId) {
+      const editing = tplId ? state.templates.find(t => t.id === tplId) : null;
+      const overlay = document.getElementById('modal-overlay');
+      const box = document.getElementById('modal-box');
+      box.innerHTML = `
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-bold">${editing ? 'Sửa mẫu tin nhắn' : 'Thêm mẫu tin mới'}</h3>
+          <button onclick="closeModal()" class="text-xs font-semibold text-slate-500 px-2 py-1">Đóng</button>
+        </div>
+        <div class="space-y-2.5 text-xs">
+          <input id="tpl-name-in" value="${editing ? editing.name : ''}" placeholder="Tên mẫu (vd: Nhắc nợ lần 2)" class="w-full min-h-[42px] px-3 rounded-xl border border-slate-200" />
+          <textarea id="tpl-body-in" rows="4" placeholder="Nội dung... dùng aaa (CCCD), bbb (Tên), ccc (SĐT)" class="w-full p-3 rounded-xl border border-slate-200">${editing ? editing.body : ''}</textarea>
+          <div class="flex gap-1.5">
+            <button onclick="document.getElementById('tpl-body-in').value += ' aaa'" class="px-2.5 py-1.5 rounded-lg bg-slate-100 font-semibold">+ aaa (CCCD)</button>
+            <button onclick="document.getElementById('tpl-body-in').value += ' bbb'" class="px-2.5 py-1.5 rounded-lg bg-slate-100 font-semibold">+ bbb (Tên)</button>
+            <button onclick="document.getElementById('tpl-body-in').value += ' ccc'" class="px-2.5 py-1.5 rounded-lg bg-slate-100 font-semibold">+ ccc (SĐT)</button>
+          </div>
+          <div class="flex gap-2 pt-1">
+            ${editing && state.templates.length > 1 ? `<button onclick="deleteTemplateDemo('${editing.id}')" class="px-4 min-h-[42px] rounded-xl bg-rose-50 text-rose-700 border border-rose-200 font-bold">Xóa</button>` : ''}
+            <button onclick="saveTemplateDemo('${editing ? editing.id : ''}')" class="flex-1 min-h-[42px] rounded-xl bg-blue-600 text-white font-bold">Lưu mẫu</button>
+          </div>
+        </div>`;
+      overlay.classList.remove('hidden');
+    }
+
+    function saveTemplateDemo(id) {
+      const name = document.getElementById('tpl-name-in').value.trim();
+      const body = document.getElementById('tpl-body-in').value.trim();
+      if (!name || !body) return;
+      if (id) {
+        const t = state.templates.find(x => x.id === id);
+        if (t) { t.name = name; t.body = body; }
+      } else {
+        const newId = 'tpl_' + Date.now();
+        state.templates.push({ id: newId, name, body });
+        state.selectedTemplateId = newId;
+      }
+      closeModal();
+      render();
+    }
+
+    function deleteTemplateDemo(id) {
+      if (state.templates.length <= 1) return;
+      state.templates = state.templates.filter(x => x.id !== id);
+      if (state.selectedTemplateId === id) state.selectedTemplateId = state.templates[0].id;
+      closeModal();
+      render();
+    }
+
+    function openModal(type) {
+      const overlay = document.getElementById('modal-overlay');
+      const box = document.getElementById('modal-box');
+      if (type === 'dedupe') {
+        box.innerHTML = `
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-bold">Lọc số điện thoại trùng</h3>
+            <button onclick="closeModal()" class="text-xs font-semibold text-slate-500 px-2 py-1">Đóng</button>
+          </div>
+          <p class="text-xs text-slate-600">Đã quét <strong class="text-slate-900">${state.fileName}</strong>. Phát hiện 1 số bị lặp:</p>
+          <div class="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-xs flex items-center justify-between">
+            <div>
+              <div class="font-bold text-amber-900">0398 582 804</div>
+              <div class="text-amber-700">Xuất hiện ở dòng 14 và dòng 219</div>
+            </div>
+            <span class="px-2 py-1 rounded-lg bg-amber-200/70 text-amber-900 font-semibold">2 dòng</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <button onclick="closeModal()" class="min-h-[44px] rounded-xl border border-slate-200 text-xs font-semibold text-slate-700">Giữ lại</button>
+            <button onclick="closeModal()" class="min-h-[44px] rounded-xl bg-blue-600 text-white text-xs font-semibold">Xóa 1 dòng trùng</button>
+          </div>`;
+      } else if (type === 'ussd') {
+        box.innerHTML = `
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-bold">Kiểm tra tài khoản &amp; gói SIM</h3>
+            <button onclick="closeModal()" class="text-xs font-semibold text-slate-500 px-2 py-1">Đóng</button>
+          </div>
+          <div class="space-y-2.5 text-xs">
+            <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+              <div>
+                <div class="font-bold text-slate-900">SIM 1 · Viettel</div>
+                <div class="text-slate-500">Bấm *101# hoặc gửi KTTK → 191</div>
+              </div>
+              <button onclick="closeModal()" class="px-3.5 py-2 rounded-xl bg-blue-600 text-white font-semibold">Kiểm tra</button>
+            </div>
+            <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+              <div>
+                <div class="font-bold text-slate-900">SIM 2 · MobiFone</div>
+                <div class="text-slate-500">Bấm *101# hoặc gửi KT ALL → 999</div>
+              </div>
+              <button onclick="closeModal()" class="px-3.5 py-2 rounded-xl bg-blue-600 text-white font-semibold">Kiểm tra</button>
+            </div>
+          </div>`;
+      } else if (type === 'contacts') {
+        box.innerHTML = `
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-bold">Lưu khách hàng vào danh bạ</h3>
+            <button onclick="closeModal()" class="text-xs font-semibold text-slate-500 px-2 py-1">Đóng</button>
+          </div>
+          <p class="text-xs text-slate-600">Lưu theo từng lô 50 số để dễ kết bạn Zalo. Có thể xóa riêng các số do app thêm mà không ảnh hưởng danh bạ cá nhân.</p>
+          <div class="space-y-2">
+            <button onclick="closeModal()" class="w-full min-h-[44px] rounded-xl bg-blue-600 text-white text-xs font-semibold">Lưu 50 số vào danh bạ máy</button>
+            <button onclick="closeModal()" class="w-full min-h-[44px] rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">Xóa các số đã lưu từ app</button>
+          </div>`;
+      }
+      overlay.classList.remove('hidden');
+    }
+
+    function closeModal() { document.getElementById('modal-overlay').classList.add('hidden'); }
+
+    function renderHome() {
+      const selectedCount = state.contacts.filter(c => c.selected).length;
+      const sim1Count = state.contacts.filter(c => c.selected && c.sim === 1).length;
+      const sim2Count = state.contacts.filter(c => c.selected && c.sim === 2).length;
+      const sim1Pct = selectedCount ? Math.round((sim1Count / selectedCount) * 100) : 50;
+
+      return `
+        <!-- Clean Brand Header (Logo + Name only) -->
+        <header class="flex items-center justify-between pt-0.5">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 to-blue-700 flex items-center justify-center shadow-sm shrink-0">
+              <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none">
+                <path d="M7 5h6.5a4.5 4.5 0 010 9H10v4.5L7 20V5z" fill="currentColor"/>
+                <rect x="16.5" y="5" width="2" height="4" rx="1" fill="#34D399"/>
+                <rect x="19.5" y="3.5" width="2" height="5.5" rx="1" fill="#E0F2FE"/>
+              </svg>
+            </div>
+            <h2 class="text-lg font-bold text-slate-900 tracking-tight">Putie Debt</h2>
+          </div>
+          <button onclick="alert('Đã quét lại 2 khe SIM!')" class="px-2.5 py-1.5 rounded-full bg-white border border-slate-200 shadow-sm text-[11px] font-semibold text-slate-700 flex items-center gap-1.5 hover:border-blue-300">
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            2 SIM Sẵn sàng
+          </button>
+        </header>
+
+        <!-- Clean Light Summary Card (Refined, Airy, No Heavy Blue Box) -->
+        <div class="rounded-2xl bg-white border border-slate-200/90 p-4 shadow-sm space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-[11px] text-slate-400 font-medium">File đang mở</div>
+              <div class="text-sm font-bold text-slate-900 mt-0.5 truncate">${state.fileName}</div>
+            </div>
+            <div class="shrink-0 px-3 py-1.5 rounded-xl bg-blue-50 border border-blue-100 text-right">
+              <div class="text-base font-bold tabular-nums text-blue-700 leading-tight">${state.contacts.length} khách</div>
+              <div class="text-[10px] text-blue-600 font-medium">Đã chọn ${selectedCount}</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div class="px-3 py-2 rounded-xl bg-emerald-50/80 border border-emerald-200/80 flex items-center justify-between">
+              <span class="text-[11px] font-semibold text-emerald-800">SIM 1 · Viettel</span>
+              <span class="text-xs font-bold tabular-nums text-emerald-700">${sim1Count}</span>
+            </div>
+            <div class="px-3 py-2 rounded-xl bg-sky-50/80 border border-sky-200/80 flex items-center justify-between">
+              <span class="text-[11px] font-semibold text-sky-800">SIM 2 · Mobi</span>
+              <span class="text-xs font-bold tabular-nums text-sky-700">${sim2Count}</span>
+            </div>
+          </div>
+
+          <button onclick="switchTab('sms'); setSmsStep(1)" class="w-full min-h-[46px] rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs flex items-center justify-center gap-2 shadow-sm transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+            Chọn file Excel &amp; Bắt đầu gửi SMS
+          </button>
+        </div>
+
+        <!-- Bento Utility Grid with Pastel Icon Squircles -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between px-0.5">
+            <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Công cụ nhanh</span>
+            <span class="text-[11px] text-blue-600 font-semibold">Tất cả tính năng</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button onclick="openModal('dedupe')" class="p-3.5 rounded-2xl bg-white border border-slate-200/80 shadow-sm hover:shadow-md hover:border-blue-200 text-left transition flex items-start gap-2.5">
+              <span class="w-9 h-9 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"/></svg>
+              </span>
+              <div class="min-w-0">
+                <div class="text-xs font-bold text-slate-900">Lọc số trùng</div>
+                <div class="text-[10px] text-slate-500 mt-0.5">Quét số bị lặp</div>
+              </div>
+            </button>
+
+            <button onclick="switchTab('tools')" class="p-3.5 rounded-2xl bg-white border border-slate-200/80 shadow-sm hover:shadow-md hover:border-amber-200 text-left transition flex items-start gap-2.5">
+              <span class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+              </span>
+              <div class="min-w-0">
+                <div class="text-xs font-bold text-slate-900">Gửi lại lỗi</div>
+                <div class="text-[10px] text-amber-600 font-semibold mt-0.5">3 lô cần xử lý</div>
+              </div>
+            </button>
+
+            <button onclick="openModal('ussd')" class="p-3.5 rounded-2xl bg-white border border-slate-200/80 shadow-sm hover:shadow-md hover:border-emerald-200 text-left transition flex items-start gap-2.5">
+              <span class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              </span>
+              <div class="min-w-0">
+                <div class="text-xs font-bold text-slate-900">Kiểm tra SIM</div>
+                <div class="text-[10px] text-slate-500 mt-0.5">USSD *101# / 191</div>
+              </div>
+            </button>
+
+            <button onclick="openModal('contacts')" class="p-3.5 rounded-2xl bg-white border border-slate-200/80 shadow-sm hover:shadow-md hover:border-violet-200 text-left transition flex items-start gap-2.5">
+              <span class="w-9 h-9 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+              </span>
+              <div class="min-w-0">
+                <div class="text-xs font-bold text-slate-900">Lưu danh bạ</div>
+                <div class="text-[10px] text-slate-500 mt-0.5">Đồng bộ lô 50 số</div>
+              </div>
+            </button>
+
+            <button onclick="switchTab('tools')" class="p-3.5 rounded-2xl bg-white border border-slate-200/80 shadow-sm hover:shadow-md hover:border-blue-200 text-left transition flex items-start gap-2.5">
+              <span class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>
+              </span>
+              <div class="min-w-0">
+                <div class="text-xs font-bold text-slate-900">Gọi điện</div>
+                <div class="text-[10px] text-slate-500 mt-0.5">Quay số &amp; Excel</div>
+              </div>
+            </button>
+
+            <button onclick="alert('Đã xuất file Excel báo cáo thành công!')" class="p-3.5 rounded-2xl bg-white border border-slate-200/80 shadow-sm hover:shadow-md hover:border-teal-200 text-left transition flex items-start gap-2.5">
+              <span class="w-9 h-9 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+              </span>
+              <div class="min-w-0">
+                <div class="text-xs font-bold text-slate-900">Xuất Excel</div>
+                <div class="text-[10px] text-slate-500 mt-0.5">Báo cáo &amp; Backup</div>
+              </div>
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSms() {
+      const steps = [
+        { id: 1, label: '1. Chọn số & SIM' },
+        { id: 2, label: '2. Mẫu tin & Hẹn giờ' },
+        { id: 3, label: '3. Bấm gửi' }
+      ];
+      const stepper = `
+        <div class="grid grid-cols-3 gap-1 bg-white p-1 rounded-2xl border border-slate-200 shadow-sm">
+          ${steps.map(st => `
+            <button onclick="setSmsStep(${st.id})" class="min-h-[40px] rounded-xl text-[11px] font-bold transition ${state.smsStep === st.id ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-slate-50'}">
+              ${st.label}
+            </button>
+          `).join('')}
+        </div>
+      `;
+
+      if (state.smsStep === 1) {
+        const filtered = state.contacts.filter(c => {
+          const matchC = state.carrierFilter === 'all' || c.carrier === state.carrierFilter;
+          const matchS = !state.search || c.name.toLowerCase().includes(state.search.toLowerCase()) || c.phone.includes(state.search);
+          return matchC && matchS;
+        });
+        const selected = state.contacts.filter(c => c.selected);
+        const sim1Count = selected.filter(c => c.sim === 1).length;
+        const sim2Count = selected.filter(c => c.sim === 2).length;
+
+        return `
+          ${stepper}
+          <div class="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-sm space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-slate-900">Phân bổ số cho từng SIM</span>
+              <button onclick="assignByCarrier()" class="px-2.5 py-1.5 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 text-[11px] font-bold">Tự chia theo nhà mạng</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2 text-xs">
+              <div class="px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between">
+                <span class="text-emerald-800 font-semibold">SIM 1 (Viettel)</span>
+                <span class="font-bold tabular-nums text-emerald-900">${sim1Count} số</span>
+              </div>
+              <div class="px-3 py-2 rounded-xl bg-sky-50 border border-sky-200 flex items-center justify-between">
+                <span class="text-sky-800 font-semibold">SIM 2 (Mobi)</span>
+                <span class="font-bold tabular-nums text-sky-900">${sim2Count} số</span>
+              </div>
+            </div>
+          </div>
+
+          <input value="${state.search}" oninput="state.search=this.value; render()" placeholder="Tìm theo tên hoặc số điện thoại..." class="w-full min-h-[44px] px-3.5 rounded-xl bg-white border border-slate-200 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-blue-500" />
+
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+            ${['all', 'Viettel', 'Vinaphone', 'Mobifone', 'Vietnamobile'].map(cf => `
+              <button onclick="state.carrierFilter='${cf}'; render()" class="shrink-0 min-h-[34px] px-3 rounded-full text-[11px] font-semibold border transition ${state.carrierFilter === cf ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-slate-600 border-slate-200'}">
+                ${cf === 'all' ? 'Tất cả (' + state.contacts.length + ')' : cf}
+              </button>
+            `).join('')}
+          </div>
+
+          <div class="space-y-2">
+            ${filtered.map(c => `
+              <div class="p-3 rounded-2xl bg-white border ${c.selected ? 'border-blue-400' : 'border-slate-200'} shadow-sm flex items-center justify-between gap-2">
+                <button onclick="toggleContact(${c.id})" class="flex items-center gap-2.5 text-left min-w-0 flex-1 min-h-[44px]">
+                  <span class="w-5 h-5 rounded-md border flex items-center justify-center shrink-0 ${c.selected ? 'bg-blue-600 border-blue-600 text-white' : 'border-slate-300 bg-white'}">
+                    ${c.selected ? '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>' : ''}
+                  </span>
+                  <div class="min-w-0">
+                    <div class="text-xs font-bold text-slate-900 truncate">${c.name}</div>
+                    <div class="flex items-center gap-1.5 mt-0.5">
+                      <span class="text-[11px] tabular-nums text-slate-600">${c.phone}</span>
+                      <span class="px-1.5 py-0.5 rounded-md border text-[10px] font-semibold ${carrierPill(c.carrier)}">${c.carrier}</span>
+                    </div>
+                    <div class="text-[10px] text-slate-400">CCCD: ${c.cccd}</div>
+                  </div>
+                </button>
+                <button onclick="toggleSimContact(${c.id})" class="shrink-0 min-h-[38px] px-3 rounded-xl border text-[11px] font-bold ${c.sim === 1 ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-sky-50 text-sky-800 border-sky-200'}">
+                  SIM ${c.sim}
+                </button>
+              </div>
+            `).join('')}
+          </div>
+
+          <button onclick="setSmsStep(2)" class="w-full min-h-[48px] rounded-2xl bg-blue-600 text-white text-xs font-bold shadow-sm">Bước tiếp: Chọn mẫu tin nhắn (${selected.length} số) →</button>
+        `;
+      }
+
+      if (state.smsStep === 2) {
+        const tpl = state.templates.find(t => t.id === state.selectedTemplateId) || state.templates[0];
+        const sample = state.contacts.find(c => c.selected) || state.contacts[0];
+        const preview = renderTemplateText(tpl.body, sample, state.stripDiacritics);
+        const segments = Math.max(1, Math.ceil(preview.length / (state.stripDiacritics ? 160 : 70)));
+
+        return `
+          ${stepper}
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-slate-900">Mẫu tin nhắn (${state.templates.length})</span>
+              <div class="flex items-center gap-1.5">
+                <button onclick="openTemplateModal('${tpl.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-semibold">Sửa / Xóa</button>
+                <button onclick="openTemplateModal('')" class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 text-[11px] font-bold">+ Thêm mẫu</button>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              ${state.templates.map(t => `
+                <button onclick="state.selectedTemplateId='${t.id}'; render()" class="px-3 py-2 rounded-xl text-xs font-semibold border transition ${t.id === state.selectedTemplateId ? 'bg-blue-600 text-white border-blue-600' : 'bg-slate-50 text-slate-700 border-slate-200'}">
+                  ${t.name}
+                </button>
+              `).join('')}
+            </div>
+
+            <!-- SMS Bubble Preview -->
+            <div class="p-3.5 rounded-2xl bg-blue-50 border border-blue-100 text-xs leading-relaxed text-slate-800 space-y-1">
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-blue-600">Xem trước theo cột aaa / bbb / ccc</span>
+                <span class="text-[10px] font-bold text-blue-700 tabular-nums">${preview.length} ký tự · ${segments} SMS</span>
+              </div>
+              <div>${preview}</div>
+            </div>
+
+            <label class="flex items-center justify-between pt-1 cursor-pointer">
+              <div>
+                <div class="text-xs font-semibold text-slate-900">Gửi tin không dấu</div>
+                <div class="text-[11px] text-slate-500">Tiết kiệm cước (160 ký tự/tin)</div>
+              </div>
+              <input type="checkbox" ${state.stripDiacritics ? 'checked' : ''} onchange="state.stripDiacritics=this.checked; render()" class="w-4 h-4 accent-blue-600" />
+            </label>
+          </div>
+
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
+            <div class="text-xs font-bold text-slate-900">Chiến lược rải SMS &amp; Nghỉ giải lao</div>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="state.simMode='match'; render()" class="min-h-[42px] px-2.5 rounded-xl border text-xs font-semibold ${state.simMode === 'match' ? 'bg-blue-50 border-blue-500 text-blue-700' : 'border-slate-200 text-slate-600'}">Theo SIM đã gán</button>
+              <button onclick="state.simMode='alternate'; render()" class="min-h-[42px] px-2.5 rounded-xl border text-xs font-semibold ${state.simMode === 'alternate' ? 'bg-blue-50 border-blue-500 text-blue-700' : 'border-slate-200 text-slate-600'}">Rải luân phiên 2 SIM</button>
+              <button onclick="state.simMode='batch'; render()" class="min-h-[42px] px-2.5 rounded-xl border text-xs font-semibold ${state.simMode === 'batch' ? 'bg-blue-50 border-blue-500 text-blue-700' : 'border-slate-200 text-slate-600'}">Rải theo cụm (${state.batchRotateCount} tin/SIM)</button>
+              <button onclick="state.simMode='sim1'; render()" class="min-h-[42px] px-2.5 rounded-xl border text-xs font-semibold ${state.simMode === 'sim1' ? 'bg-blue-50 border-blue-500 text-blue-700' : 'border-slate-200 text-slate-600'}">Chỉ dùng SIM 1</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2 pt-1">
+              <button onclick="state.delayMode='fixed'; render()" class="min-h-[40px] rounded-xl border text-xs font-semibold ${state.delayMode === 'fixed' ? 'border-blue-500 bg-blue-50 text-blue-700' : 'border-slate-200 text-slate-600'}">Nghỉ cố định (${state.fixedDelay}s)</button>
+              <button onclick="state.delayMode='random'; render()" class="min-h-[40px] rounded-xl border text-xs font-semibold ${state.delayMode === 'random' ? 'border-blue-500 bg-blue-50 text-blue-700' : 'border-slate-200 text-slate-600'}">Ngẫu nhiên (${state.minDelay}-${state.maxDelay}s)</button>
+            </div>
+            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-600">
+              Nghỉ giải lao tự động: <strong class="text-slate-900">${state.cooldownPauseSec}s</strong> sau mỗi <strong class="text-slate-900">${state.cooldownEveryCount} tin</strong> để tránh khóa SIM.
+            </div>
+          </div>
+
+          <button onclick="setSmsStep(3)" class="w-full min-h-[48px] rounded-2xl bg-blue-600 text-white text-xs font-bold shadow-sm">Bước tiếp: Bắt đầu gửi →</button>
+        `;
+      }
+
+      const selected = state.contacts.filter(c => c.selected);
+      const done = state.sentCount + state.failedCount;
+      const pct = selected.length ? Math.round((done / selected.length) * 100) : 0;
+
+      return `
+        ${stepper}
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-900">Tiến độ gửi SMS</span>
+            <span class="text-xs font-bold text-blue-600 tabular-nums">${done}/${selected.length} (${pct}%)</span>
+          </div>
+          <div class="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden">
+            <div class="h-full bg-blue-600 transition-all" style="width:${pct}%"></div>
+          </div>
+          <div class="grid grid-cols-3 gap-2 text-center text-xs pt-1">
+            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200"><div class="font-bold tabular-nums text-slate-900">${selected.length}</div><div class="text-[10px] text-slate-500">Chờ gửi</div></div>
+            <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200"><div class="font-bold tabular-nums text-emerald-700">${state.sentCount}</div><div class="text-[10px] text-emerald-700">Thành công</div></div>
+            <div class="p-2.5 rounded-xl bg-rose-50 border border-rose-200"><div class="font-bold tabular-nums text-rose-700">${state.failedCount}</div><div class="text-[10px] text-rose-700">Thất bại</div></div>
+          </div>
+          ${state.sending
+          ? `<button onclick="stopSending()" class="w-full min-h-[48px] rounded-2xl bg-rose-600 text-white text-xs font-bold">Tạm dừng gửi</button>`
+          : `<button onclick="startSending()" class="w-full min-h-[48px] rounded-2xl bg-blue-600 text-white text-xs font-bold shadow-sm">Bắt đầu gửi ${selected.length} tin nhắn ngay</button>`
+        }
+        </div>
+
+        <div class="space-y-2">
+          ${selected.map(c => {
+          const stBadge = c.status === 'sent' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : c.status === 'failed' ? 'bg-rose-50 text-rose-700 border-rose-200' : c.status === 'queued' ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-slate-100 text-slate-600 border-slate-200';
+          const stLabel = c.status === 'sent' ? 'Đã gửi' : c.status === 'failed' ? 'Lỗi' : c.status === 'queued' ? 'Đang chờ' : 'Sẵn sàng';
+          return `
+              <div class="p-3 rounded-2xl bg-white border border-slate-200 shadow-sm flex items-center justify-between text-xs">
+                <div>
+                  <div class="font-bold text-slate-900">${c.name}</div>
+                  <div class="text-[11px] tabular-nums text-slate-500">${c.phone} · SIM ${c.sim}</div>
+                </div>
+                <span class="px-2.5 py-1 rounded-lg border text-[10px] font-bold ${stBadge}">${stLabel}</span>
+              </div>
+            `;
+        }).join('')}
+        </div>
+      `;
+    }
+
+    function renderTools() {
+      return `
+        <header>
+          <h2 class="text-xl font-bold text-slate-900">Lịch sử &amp; Gọi điện</h2>
+          <p class="text-xs text-slate-500">Xem kết quả đã gửi và gọi nhanh theo danh sách</p>
+        </header>
+
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-900">Gọi điện theo danh sách</span>
+            <span class="text-[11px] text-blue-600 font-semibold">Xuất Excel lịch sử gọi</span>
+          </div>
+          <div class="flex gap-2">
+            <input type="number" value="10" class="w-24 min-h-[44px] px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold tabular-nums" />
+            <button onclick="alert('Đã lấy 10 khách hàng vào danh sách gọi!')" class="flex-1 min-h-[44px] rounded-xl bg-blue-600 text-white text-xs font-bold">Lấy danh sách gọi</button>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <div class="text-xs font-bold text-slate-500 uppercase tracking-wider">Nhật ký gửi tin gần đây</div>
+          ${state.logs.map(l => `
+            <div class="p-3.5 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-1 text-xs">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-slate-900">${l.name}</span>
+                <span class="text-[11px] tabular-nums text-slate-400">${l.time}</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] tabular-nums text-slate-600">${l.phone} · ${l.sim}</span>
+                <span class="px-2 py-0.5 rounded-md border text-[10px] font-bold ${l.status.startsWith('Lỗi') ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'}">${l.status}</span>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function renderSettings() {
+      return `
+        <header>
+          <h2 class="text-xl font-bold text-slate-900">Cài đặt hệ thống</h2>
+          <p class="text-xs text-slate-500">Quyền điện thoại &amp; chế độ gửi tin chạy nền</p>
+        </header>
+
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-2.5 text-xs">
+          <div class="font-bold text-slate-900">Trạng thái quyền trên máy</div>
+          <div class="flex items-center justify-between py-1.5 border-b border-slate-100"><span>Quyền gửi tin nhắn SMS</span><span class="text-emerald-700 font-bold">Đã cấp</span></div>
+          <div class="flex items-center justify-between py-1.5 border-b border-slate-100"><span>Quyền đọc SIM 1 &amp; SIM 2</span><span class="text-emerald-700 font-bold">Đã cấp</span></div>
+          <div class="flex items-center justify-between py-1.5 border-b border-slate-100"><span>Quyền lưu danh bạ</span><span class="text-emerald-700 font-bold">Đã cấp</span></div>
+          <div class="flex items-center justify-between py-1.5"><span>Chạy nền không bị tắt pin</span><span class="text-amber-700 font-bold">Nên bật</span></div>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3 text-xs">
+          <label class="flex items-center justify-between gap-3 cursor-pointer">
+            <div>
+              <div class="font-bold text-slate-900">Tắt màn hình vẫn gửi tin nhắn</div>
+              <div class="text-[11px] text-slate-500">Giữ tiến trình chạy ổn định khi khóa máy</div>
+            </div>
+            <input type="checkbox" ${state.screenOffSend ? 'checked' : ''} onchange="state.screenOffSend=this.checked" class="w-4 h-4 accent-blue-600" />
+          </label>
+          <label class="flex items-center justify-between gap-3 cursor-pointer pt-2.5 border-t border-slate-100">
+            <div>
+              <div class="font-bold text-slate-900">Rung báo khi gửi xong</div>
+              <div class="text-[11px] text-slate-500">Thông báo kết quả chiến dịch</div>
+            </div>
+            <input type="checkbox" ${state.vibrateDone ? 'checked' : ''} onchange="state.vibrateDone=this.checked" class="w-4 h-4 accent-blue-600" />
+          </label>
+          <div class="flex items-center justify-between pt-2.5 border-t border-slate-100">
+            <div>
+              <div class="font-bold text-slate-900">Tự dừng nếu lỗi liên tiếp</div>
+              <div class="text-[11px] text-slate-500">Tránh khóa SIM khi hết tiền / mất sóng</div>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg bg-slate-100 font-bold text-slate-800">${state.autoStopErrors} lần</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function scanZaloDemo() {
+      state.zaloContacts.forEach((z, idx) => {
+        if (z.zaloStatus === 'Chưa tìm') z.zaloStatus = idx % 2 === 0 ? 'Có Zalo' : 'Không Zalo';
+      });
+      render();
+    }
+
+    function renderZalo() {
+      const list = state.zaloContacts.filter(z => state.zaloFilter === 'all' || z.zaloStatus === state.zaloFilter);
+      return `
+        <header class="flex items-center justify-between">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900">Quét &amp; Gửi Zalo</h2>
+            <p class="text-xs text-slate-500">Quét số có Zalo, lọc trùng và mở chat gửi tin</p>
+          </div>
+          <button onclick="scanZaloDemo()" class="px-3 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold">Quét Zalo ngay</button>
+        </header>
+
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          ${['all', 'Chưa tìm', 'Có Zalo', 'Đã nhắn', 'Không Zalo'].map(f => `
+            <button onclick="state.zaloFilter='${f}'; render()" class="shrink-0 min-h-[34px] px-3 rounded-full text-[11px] font-semibold border transition ${state.zaloFilter === f ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-slate-600 border-slate-200'}">
+              ${f === 'all' ? 'Tất cả (' + state.zaloContacts.length + ')' : f}
+            </button>
+          `).join('')}
+        </div>
+
+        <div class="space-y-2">
+          ${list.map(z => {
+        const stStyle = (z.zaloStatus === 'Có Zalo' || z.zaloStatus === 'Đã nhắn')
+          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+          : z.zaloStatus === 'Không Zalo'
+            ? 'bg-rose-50 text-rose-700 border-rose-200'
+            : 'bg-slate-100 text-slate-600 border-slate-200';
+        return `
+              <div class="p-3.5 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-2">
+                <div class="flex items-center justify-between">
+                  <div>
+                    <div class="text-xs font-bold text-slate-900">${z.name}</div>
+                    <div class="text-[11px] tabular-nums text-slate-500">${z.phone}</div>
+                  </div>
+                  <span class="px-2.5 py-1 rounded-lg border text-[10px] font-bold ${stStyle}">${z.zaloStatus}</span>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <button onclick="alert('Mở zalo.me/${z.phone} để kiểm tra!')" class="min-h-[36px] rounded-xl border border-slate-200 text-[11px] font-semibold text-slate-700">Mở kiểm tra</button>
+                  <button onclick="alert('Đã copy tin nhắn & mở Zalo cho ${z.phone}!')" class="min-h-[36px] rounded-xl bg-blue-600 text-white text-[11px] font-bold">Nhắn Zalo</button>
+                </div>
+              </div>
+            `;
+      }).join('')}
+        </div>
+      `;
+    }
+
+    function render() {
+      const body = document.getElementById('phone-body');
+      if (state.tab === 'home') body.innerHTML = renderHome();
+      else if (state.tab === 'sms') body.innerHTML = renderSms();
+      else if (state.tab === 'zalo') body.innerHTML = renderZalo();
+      else if (state.tab === 'tools') body.innerHTML = renderTools();
+      else body.innerHTML = renderSettings();
+
+      ['home', 'sms', 'zalo', 'tools', 'settings'].forEach(t => {
+        const el = document.getElementById('nav-' + t);
+        if (t === state.tab) {
+          el.className = 'nav-btn min-h-[52px] rounded-2xl flex flex-col items-center justify-center gap-1 text-[10px] font-bold text-blue-600 bg-blue-50 transition';
+        } else {
+          el.className = 'nav-btn min-h-[52px] rounded-2xl flex flex-col items-center justify-center gap-1 text-[10px] font-semibold text-slate-500 hover:text-slate-800 transition';
+        }
+      });
+    }
+
+    render();
+  </script>
+</body>
+
+</html>

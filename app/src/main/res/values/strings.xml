@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Putie Debt</string>
+    <string name="zalo_accessibility_desc">Hỗ trợ quét trạng thái Zalo và điền nội dung tin nhắn khi người dùng kích hoạt thủ công.</string>
+</resources>

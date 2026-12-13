@@ -1,0 +1,16 @@
+R_DEF: Internal format may change without notice
+local
+color ic_launcher_background
+drawable ic_launcher_foreground
+drawable putie_logo
+font be_vietnam_pro_bold
+font be_vietnam_pro_medium
+font be_vietnam_pro_regular
+font be_vietnam_pro_semibold
+mipmap ic_launcher
+mipmap ic_launcher_round
+string app_name
+string zalo_accessibility_desc
+style Theme.SimFlowSms
+xml file_paths
+xml zalo_accessibility_config
