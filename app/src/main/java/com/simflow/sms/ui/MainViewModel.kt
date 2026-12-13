@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -14,6 +15,7 @@ import com.simflow.sms.data.PersistedState
 import com.simflow.sms.engine.AppNotificationHelper
 import com.simflow.sms.engine.ContactsSyncManager
 import com.simflow.sms.engine.ExcelParser
+import com.simflow.sms.engine.FloatingHudService
 import com.simflow.sms.engine.GeminiAiHelper
 import com.simflow.sms.engine.SimScanner
 import com.simflow.sms.engine.SmsReplyMonitor
@@ -68,6 +70,12 @@ data class DuplicateGroup(
     val rowNumbers: List<Int>
 )
 
+data class S5CheckState(
+    val isChecking: Boolean = false,
+    val remainingSms: Int? = null,
+    val summary: String = ""
+)
+
 data class UiState(
     val currentTab: AppTab = AppTab.HOME,
     val smsStep: Int = 0, // 0: File & SIM, 1: Mẫu & Trễ, 2: Chạy gửi
@@ -109,7 +117,9 @@ data class UiState(
     val voicebotRunning: Boolean = false,
     val voicebotStatus: String = "",
     val voicebotDone: Int = 0,
-    val voicebotTotal: Int = 0
+    val voicebotTotal: Int = 0,
+    val christmasMode: Boolean = true,
+    val s5StatusBySlot: Map<Int, S5CheckState> = emptyMap()
 )
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
@@ -144,7 +154,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 voicebotEndpoint = loaded.voicebotEndpoint,
                 voicebotApiKey = loaded.voicebotApiKey,
                 voicebotCampaignId = loaded.voicebotCampaignId,
-                voicebotScript = loaded.voicebotScript
+                voicebotScript = loaded.voicebotScript,
+                christmasMode = loaded.christmasMode
             )
         }
         refreshSims()
@@ -268,7 +279,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 voicebotEndpoint = s.voicebotEndpoint,
                 voicebotApiKey = s.voicebotApiKey,
                 voicebotCampaignId = s.voicebotCampaignId,
-                voicebotScript = s.voicebotScript
+                voicebotScript = s.voicebotScript,
+                christmasMode = s.christmasMode
             )
         )
     }
@@ -313,6 +325,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun clearNotifications() {
         _uiState.update { it.copy(notifications = emptyList()) }
+    }
+
+    fun toggleChristmasMode(enabled: Boolean) {
+        _uiState.update {
+            it.copy(
+                christmasMode = enabled,
+                toastMessage = if (enabled) "Đã bật không khí Giáng Sinh" else "Đã tắt hiệu ứng Giáng Sinh"
+            )
+        }
+        persistCurrentState()
     }
 
     fun addAiApiKey(rawKey: String) {
@@ -584,6 +606,89 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         persistCurrentState()
     }
 
+    fun assignContactSim(id: String, slot: Int) {
+        val safeSlot = slot.coerceIn(1, 2)
+        _uiState.update { state ->
+            state.copy(
+                contacts = state.contacts.map { c ->
+                    if (c.id == id) c.copy(assignedSimSlot = safeSlot) else c
+                }
+            )
+        }
+        persistCurrentState()
+    }
+
+    fun applySafeAntiBanOptimize() {
+        _uiState.update { state ->
+            state.copy(
+                sendConfig = state.sendConfig.copy(
+                    delayMode = DelayMode.RANDOM,
+                    minDelaySec = 25,
+                    maxDelaySec = 45,
+                    stripDiacritics = true,
+                    enableAutoBatchCooldown = true,
+                    autoBatchSize = 40,
+                    autoBatchCooldownMinutes = 10,
+                    autoStopEnabled = true,
+                    autoStopMaxErrors = 4
+                ),
+                toastMessage = "Đã tối ưu cấu hình Khiên An Toàn SIM (95/100 điểm)!"
+            )
+        }
+        persistCurrentState()
+    }
+
+    fun runQuickFirePreset(presetType: String) {
+        val state = _uiState.value
+        if (state.contacts.isEmpty()) {
+            showToast("Chưa có danh sách khách hàng. Hãy nạp file Excel trước!")
+            return
+        }
+        val unsentCandidates = state.contacts.filter { c ->
+            c.status != ContactSendStatus.SENT && c.status != ContactSendStatus.DELIVERED
+        }
+        if (unsentCandidates.isEmpty()) {
+            showToast("Tất cả khách hàng trong file đã được gửi!")
+            return
+        }
+
+        val picked = when (presetType) {
+            "VIETTEL_SIM1_40" -> {
+                val vt = unsentCandidates.filter { it.carrier == Carrier.VIETTEL }.take(40)
+                if (vt.isNotEmpty()) vt else unsentCandidates.take(40)
+            }
+            else -> unsentCandidates.take(40)
+        }
+        val pickedIds = picked.map { it.id }.toSet()
+
+        _uiState.update { s ->
+            var idx = 0
+            val updatedContacts = s.contacts.map { c ->
+                if (c.id in pickedIds) {
+                    val slot = if (presetType == "VIETTEL_SIM1_40") 1 else if (idx++ % 2 == 0) 1 else 2
+                    c.copy(selected = true, assignedSimSlot = slot)
+                } else {
+                    c.copy(selected = false)
+                }
+            }
+            val preferredTpl = s.templates.firstOrNull { it.id == "tpl_seasy_ten" } ?: s.templates.firstOrNull()
+            s.copy(
+                contacts = updatedContacts,
+                selectedTemplateId = preferredTpl?.id ?: s.selectedTemplateId,
+                sendConfig = s.sendConfig.copy(
+                    delayMode = DelayMode.RANDOM,
+                    minDelaySec = 25,
+                    maxDelaySec = 45,
+                    simRoutingMode = if (presetType == "VIETTEL_SIM1_40") SimRoutingMode.SIM1_ONLY else SimRoutingMode.ALTERNATE
+                ),
+                currentTab = AppTab.SMS,
+                smsStep = 2
+            )
+        }
+        persistCurrentState()
+        startSmsCampaign()
+    }
+
     fun autoAssignSimsByCarrier() {
         val sims = _uiState.value.sims
         _uiState.update { state ->
@@ -765,6 +870,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             action = SmsSenderForegroundService.ACTION_START
         }
         ContextCompat.startForegroundService(getApplication(), intent)
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M || Settings.canDrawOverlays(getApplication())) {
+            runCatching {
+                getApplication<Application>().startService(Intent(getApplication(), FloatingHudService::class.java))
+            }
+        }
     }
 
     fun pauseOrResumeCampaign() {
@@ -850,6 +960,62 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val item = UssdCheckConfig(label = label, code = code, simSlot = simSlot, isUssd = isUssd, targetNumber = targetNumber)
         _uiState.update { it.copy(ussdConfigs = it.ussdConfigs + item, toastMessage = "Đã thêm cấu hình kiểm tra gói") }
         persistCurrentState()
+    }
+
+    fun checkViettelS5(simSlot: Int) {
+        val sim = _uiState.value.sims.firstOrNull { it.slotNumber == simSlot } ?: return
+        if (_uiState.value.s5StatusBySlot[simSlot]?.isChecking == true) return
+
+        _uiState.update { state ->
+            state.copy(
+                s5StatusBySlot = state.s5StatusBySlot + (
+                    simSlot to S5CheckState(isChecking = true, summary = "Đang gửi KTS5 -> 170...")
+                )
+            )
+        }
+
+        UssdAndDialerHelper.sendAndListenS5Check(
+            context = getApplication(),
+            subscriptionId = sim.subscriptionId,
+            onResult = { remaining, rawReply ->
+                val summary = if (remaining != null) {
+                    "Còn $remaining tin S5"
+                } else {
+                    rawReply.take(80)
+                }
+                _uiState.update { state ->
+                    state.copy(
+                        s5StatusBySlot = state.s5StatusBySlot + (
+                            simSlot to S5CheckState(
+                                isChecking = false,
+                                remainingSms = remaining,
+                                summary = summary
+                            )
+                        ),
+                        toastMessage = "SIM $simSlot (170): $summary"
+                    )
+                }
+                pushNotification(
+                    title = "Kiểm tra gói S5 · SIM $simSlot",
+                    message = rawReply.ifBlank { summary },
+                    isAlert = remaining != null && remaining < 20
+                )
+            },
+            onError = { errMsg ->
+                _uiState.update { state ->
+                    state.copy(
+                        s5StatusBySlot = state.s5StatusBySlot + (
+                            simSlot to S5CheckState(
+                                isChecking = false,
+                                remainingSms = state.s5StatusBySlot[simSlot]?.remainingSms,
+                                summary = errMsg
+                            )
+                        ),
+                        toastMessage = errMsg
+                    )
+                }
+            }
+        )
     }
 
     // Dialer queue
@@ -1063,7 +1229,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 voicebotEndpoint = s.voicebotEndpoint,
                 voicebotApiKey = s.voicebotApiKey,
                 voicebotCampaignId = s.voicebotCampaignId,
-                voicebotScript = s.voicebotScript
+                voicebotScript = s.voicebotScript,
+                christmasMode = s.christmasMode
             )
         )
         val outFile = File(getApplication<Application>().cacheDir, "SIMFlow_Backup.json")

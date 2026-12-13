@@ -67,8 +67,13 @@ import com.simflow.sms.ui.AppTab
 import com.simflow.sms.ui.DuplicateGroup
 import com.simflow.sms.ui.MainViewModel
 import com.simflow.sms.ui.UiState
+import com.simflow.sms.ui.components.AnimatedChristmasTreeBadge
+import com.simflow.sms.ui.components.FestiveFairyLights
 import com.simflow.sms.ui.components.KpiCard
+import com.simflow.sms.ui.components.MerryXmasRibbonBadge
 import com.simflow.sms.ui.components.SimStatusChip
+import com.simflow.sms.ui.components.SnowCapOverlay
+import com.simflow.sms.ui.components.SnowfallOverlay
 import com.simflow.sms.ui.theme.SimFlowColors
 
 @Composable
@@ -98,11 +103,12 @@ fun HomeScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -116,17 +122,21 @@ fun HomeScreen(
                     )
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            text = "Putie ",
+                            text = "Ping",
                             color = SimFlowColors.PrimaryDark,
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Debt",
+                            text = "Bot",
                             color = SimFlowColors.Primary,
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold
                         )
+                        if (state.christmasMode) {
+                            Spacer(Modifier.width(6.dp))
+                            AnimatedChristmasTreeBadge()
+                        }
                     }
                 }
                 Row(
@@ -192,6 +202,10 @@ fun HomeScreen(
                     }
                 }
             }
+                if (state.christmasMode) {
+                    FestiveFairyLights(modifier = Modifier.padding(top = 4.dp))
+                }
+            }
         }
 
         // Emerald Cashflow Hero Bento Card
@@ -212,9 +226,18 @@ fun HomeScreen(
                             )
                         )
                     )
-                    .padding(18.dp)
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                if (state.christmasMode) {
+                    SnowfallOverlay(modifier = Modifier.matchParentSize())
+                    SnowCapOverlay(modifier = Modifier.align(Alignment.TopCenter))
+                }
+                Column(
+                    modifier = Modifier.padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    if (state.christmasMode) {
+                        MerryXmasRibbonBadge()
+                    }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -350,13 +373,71 @@ fun HomeScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     state.sims.take(2).forEach { sim ->
-                        SimStatusChip(
-                            slotNumber = sim.slotNumber,
-                            carrierName = sim.carrierName,
-                            phoneNumber = sim.phoneNumber,
-                            active = true,
-                            modifier = Modifier.weight(1f)
-                        )
+                        val isViettel = sim.carrierName.contains("Viettel", ignoreCase = true)
+                        val s5State = state.s5StatusBySlot[sim.slotNumber]
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            SimStatusChip(
+                                slotNumber = sim.slotNumber,
+                                carrierName = sim.carrierName,
+                                phoneNumber = sim.phoneNumber,
+                                active = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            if (isViettel) {
+                                Surface(
+                                    onClick = { viewModel.checkViettelS5(sim.slotNumber) },
+                                    enabled = s5State?.isChecking != true,
+                                    color = if (s5State?.remainingSms != null) {
+                                        SimFlowColors.EmeraldContainer
+                                    } else {
+                                        SimFlowColors.Surface
+                                    },
+                                    shape = RoundedCornerShape(10.dp),
+                                    border = BorderStroke(
+                                        1.dp,
+                                        if (s5State?.remainingSms != null) {
+                                            SimFlowColors.Emerald.copy(alpha = 0.45f)
+                                        } else {
+                                            SimFlowColors.Border
+                                        }
+                                    ),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = when {
+                                                s5State?.isChecking == true -> "SIM ${sim.slotNumber} · Đang KT..."
+                                                s5State?.remainingSms != null -> "SIM ${sim.slotNumber} · Còn ${s5State.remainingSms} tin"
+                                                else -> "SIM ${sim.slotNumber} · KT gói S5"
+                                            },
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = if (s5State?.remainingSms != null) {
+                                                SimFlowColors.PrimaryDark
+                                            } else {
+                                                SimFlowColors.Primary
+                                            },
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        Text(
+                                            text = "↻",
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = SimFlowColors.Primary
+                                        )
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }

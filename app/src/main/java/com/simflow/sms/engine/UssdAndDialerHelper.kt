@@ -2,13 +2,16 @@ package com.simflow.sms.engine
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.provider.Telephony
 import android.telephony.SmsManager
 import android.telephony.TelephonyManager
 import androidx.core.content.ContextCompat
@@ -76,6 +79,90 @@ object UssdAndDialerHelper {
             "Đã gửi '$keyword' tới $targetNumber (kiểm tra hộp thư đến để xem phản hồi)"
         } catch (t: Throwable) {
             "Lỗi gửi kiểm tra gói: ${t.message}"
+        }
+    }
+
+    fun sendAndListenS5Check(
+        context: Context,
+        subscriptionId: Int,
+        onResult: (remainingSms: Int?, rawReply: String) -> Unit,
+        onError: (String) -> Unit
+    ) {
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED) {
+            onError("Chưa cấp quyền SEND_SMS")
+            return
+        }
+
+        val appCtx = context.applicationContext
+        val hasReceiveSms = ContextCompat.checkSelfPermission(appCtx, Manifest.permission.RECEIVE_SMS) == PackageManager.PERMISSION_GRANTED
+        val mainHandler = Handler(Looper.getMainLooper())
+        var finished = false
+        var receiver: BroadcastReceiver? = null
+
+        val timeoutRunnable = Runnable {
+            if (!finished) {
+                finished = true
+                receiver?.let { runCatching { appCtx.unregisterReceiver(it) } }
+                onError("Đã gửi KTS5 -> 170 nhưng chưa nhận phản hồi sau 25s (xem hộp thư đến).")
+            }
+        }
+
+        if (hasReceiveSms) {
+            receiver = object : BroadcastReceiver() {
+                override fun onReceive(ctx: Context?, intent: Intent?) {
+                    if (finished || intent?.action != Telephony.Sms.Intents.SMS_RECEIVED_ACTION) return
+                    val messages = Telephony.Sms.Intents.getMessagesFromIntent(intent)
+                    if (messages.isNullOrEmpty()) return
+                    val sender = messages.firstOrNull()?.originatingAddress.orEmpty()
+                    if (!sender.contains("170")) return
+
+                    val fullBody = messages.joinToString("") { it.messageBody.orEmpty() }.trim()
+                    finished = true
+                    mainHandler.removeCallbacks(timeoutRunnable)
+                    runCatching { appCtx.unregisterReceiver(this) }
+
+                    val primaryRegex = Regex("""(?:con(?:\s+lai)?|còn(?:\s+lại)?)\s*[:\-]?\s*(\d+)\s*(?:tin|sms)""", RegexOption.IGNORE_CASE)
+                    val fallbackRegex = Regex("""(\d+)\s*(?:tin|sms)""", RegexOption.IGNORE_CASE)
+                    val remaining = (primaryRegex.find(fullBody) ?: fallbackRegex.find(fullBody))
+                        ?.groupValues?.getOrNull(1)?.toIntOrNull()
+
+                    mainHandler.post { onResult(remaining, fullBody) }
+                }
+            }
+
+            ContextCompat.registerReceiver(
+                appCtx,
+                receiver,
+                IntentFilter(Telephony.Sms.Intents.SMS_RECEIVED_ACTION),
+                ContextCompat.RECEIVER_EXPORTED
+            )
+            mainHandler.postDelayed(timeoutRunnable, 25_000L)
+        }
+
+        try {
+            val sms = if (subscriptionId > 0) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    appCtx.getSystemService(SmsManager::class.java)!!.createForSubscriptionId(subscriptionId)
+                } else {
+                    @Suppress("DEPRECATION")
+                    SmsManager.getSmsManagerForSubscriptionId(subscriptionId)
+                }
+            } else {
+                @Suppress("DEPRECATION")
+                SmsManager.getDefault()
+            }
+            sms.sendTextMessage("170", null, "KTS5", null, null)
+            if (!hasReceiveSms) {
+                finished = true
+                onError("Đã gửi KTS5 -> 170. Hãy cấp quyền Nhận SMS để app tự đọc số tin còn lại!")
+            }
+        } catch (t: Throwable) {
+            if (!finished) {
+                finished = true
+                mainHandler.removeCallbacks(timeoutRunnable)
+                receiver?.let { runCatching { appCtx.unregisterReceiver(it) } }
+                onError("Lỗi gửi KTS5 tới 170: ${t.message}")
+            }
         }
     }
 

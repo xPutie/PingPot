@@ -1,13 +1,23 @@
 package com.simflow.sms.ui.screens
 
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -29,6 +39,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -53,6 +64,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -62,9 +74,12 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -79,6 +94,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -95,6 +113,10 @@ import com.simflow.sms.model.SmsTemplate
 import com.simflow.sms.ui.MainViewModel
 import com.simflow.sms.ui.UiState
 import com.simflow.sms.ui.components.CarrierBadge
+import com.simflow.sms.ui.components.FestiveCompletionBurst
+import com.simflow.sms.ui.components.SnowCapOverlay
+import com.simflow.sms.ui.components.SnowfallOverlay
+import com.simflow.sms.ui.components.SpinningSnowGauge
 import com.simflow.sms.ui.components.StatusPill
 import com.simflow.sms.ui.components.VpGradientButton
 import com.simflow.sms.ui.theme.SimFlowColors
@@ -161,10 +183,19 @@ fun SmsWorkflowScreen(
             }
         }
 
-        when (state.smsStep) {
-            0 -> StepFileAndSim(state, viewModel, onPickExcel)
-            1 -> StepTemplateAndDelay(state, viewModel)
-            else -> StepRunCampaign(state, progress, viewModel)
+        AnimatedContent(
+            targetState = state.smsStep,
+            transitionSpec = {
+                fadeIn(spring(stiffness = Spring.StiffnessMediumLow)) togetherWith
+                    fadeOut(spring(stiffness = Spring.StiffnessMedium))
+            },
+            label = "smsStepAnim"
+        ) { step ->
+            when (step) {
+                0 -> StepFileAndSim(state, viewModel, onPickExcel)
+                1 -> StepTemplateAndDelay(state, viewModel)
+                else -> StepRunCampaign(state, progress, viewModel)
+            }
         }
     }
 }
@@ -571,6 +602,7 @@ private fun StepFileAndSim(
                 }
             }
         } else {
+            val haptic = LocalHapticFeedback.current
             LazyColumn(
                 modifier = Modifier
                     .weight(1f)
@@ -578,14 +610,54 @@ private fun StepFileAndSim(
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 itemsIndexed(filteredContacts, key = { _, item -> item.id }) { idx, contact ->
-                    Surface(
-                        color = SimFlowColors.Surface,
-                        shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(
-                            1.dp,
-                            if (contact.selected) SimFlowColors.Primary.copy(alpha = 0.4f) else SimFlowColors.Border
-                        )
+                    @OptIn(ExperimentalMaterial3Api::class)
+                    val swipeState = rememberSwipeToDismissBoxState(
+                        confirmValueChange = { value ->
+                            when (value) {
+                                SwipeToDismissBoxValue.StartToEnd -> {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    viewModel.assignContactSim(contact.id, 1)
+                                }
+                                SwipeToDismissBoxValue.EndToStart -> {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    viewModel.assignContactSim(contact.id, 2)
+                                }
+                                else -> {}
+                            }
+                            false
+                        }
+                    )
+                    @OptIn(ExperimentalMaterial3Api::class)
+                    SwipeToDismissBox(
+                        state = swipeState,
+                        backgroundContent = {
+                            val isRight = swipeState.dismissDirection == SwipeToDismissBoxValue.StartToEnd
+                            val bg = if (isRight) SimFlowColors.Emerald else SimFlowColors.Rose
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(bg)
+                                    .padding(horizontal = 16.dp),
+                                contentAlignment = if (isRight) Alignment.CenterStart else Alignment.CenterEnd
+                            ) {
+                                Text(
+                                    text = if (isRight) "Gán SIM 1" else "Gán SIM 2",
+                                    color = Color.White,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 12.sp
+                                )
+                            }
+                        }
                     ) {
+                        Surface(
+                            color = SimFlowColors.Surface,
+                            shape = RoundedCornerShape(12.dp),
+                            border = BorderStroke(
+                                1.dp,
+                                if (contact.selected) SimFlowColors.Primary.copy(alpha = 0.4f) else SimFlowColors.Border
+                            )
+                        ) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -695,6 +767,7 @@ private fun StepFileAndSim(
                                 }
                             }
                         }
+                    }
                     }
 
                 }
@@ -819,6 +892,69 @@ private fun StepTemplateAndDelay(
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        // Khiên An Toàn SIM (Anti-Ban Score 0-100%)
+        item {
+            val avgDelay = if (state.sendConfig.delayMode == DelayMode.FIXED) {
+                state.sendConfig.fixedDelaySec
+            } else {
+                (state.sendConfig.minDelaySec + state.sendConfig.maxDelaySec) / 2
+            }
+            val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+            var safetyScore = 40
+            if (avgDelay >= 25) safetyScore += 25 else if (avgDelay >= 12) safetyScore += 12
+            if (state.sendConfig.delayMode == DelayMode.RANDOM) safetyScore += 10
+            if (state.sendConfig.stripDiacritics) safetyScore += 10
+            if (state.sendConfig.enableAutoBatchCooldown || state.contacts.count { it.selected } <= 40) safetyScore += 10
+            if (hour in 8..20) safetyScore += 5
+            val finalScore = safetyScore.coerceIn(0, 100)
+            val isSafe = finalScore >= 80
+            val scoreColor = if (isSafe) SimFlowColors.Emerald else if (finalScore >= 60) SimFlowColors.Amber else SimFlowColors.Rose
+            val scoreBg = if (isSafe) SimFlowColors.EmeraldContainer else if (finalScore >= 60) SimFlowColors.AmberContainer else SimFlowColors.RoseContainer
+
+            Surface(
+                color = scoreBg,
+                shape = RoundedCornerShape(16.dp),
+                border = BorderStroke(1.dp, scoreColor.copy(alpha = 0.4f))
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = "Khiên An Toàn SIM: $finalScore/100 điểm",
+                            color = scoreColor,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = if (isSafe) "Nhịp gửi, giờ vàng & chống trùng đạt chuẩn an toàn." else "Nhịp gửi hơi nhanh hoặc chưa bật tự nghỉ 40 tin.",
+                            color = SimFlowColors.TextSecondary,
+                            fontSize = 11.sp
+                        )
+                    }
+                    if (!isSafe) {
+                        Surface(
+                            modifier = Modifier.clickable { viewModel.applySafeAntiBanOptimize() },
+                            color = scoreColor,
+                            shape = RoundedCornerShape(50)
+                        ) {
+                            Text(
+                                text = "Tối ưu ngay",
+                                color = Color.White,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
         // Template Picker & Manager Card
         item {
             Surface(
@@ -1236,27 +1372,58 @@ private fun StepTemplateAndDelay(
     }
 
     if (showAiToneDialog) {
+        var customTone by remember { mutableStateOf("") }
+        val aiTones = remember {
+            listOf(
+                "Nhắc nhẹ lịch sự",
+                "Nghiêm túc theo Nghị quyết 42",
+                "Ngắn gọn dưới 160 ký tự",
+                "Hỗ trợ gia hạn & miễn giảm lãi",
+                "Cảnh báo chuyển hồ sơ xử lý",
+                "Xác minh địa phương & liên hệ Zalo",
+                "Nhắc hạn chót trong ngày",
+                "Chúc Giáng Sinh & nhắc thanh toán nhẹ"
+            )
+        }
         AlertDialog(
             onDismissRequest = { showAiToneDialog = false },
             containerColor = SimFlowColors.Surface,
-            title = { Text("Gemini AI · Tạo mẫu SMS mới", fontWeight = FontWeight.Bold, fontSize = 16.sp) },
+            title = { Text("AI · Tạo mẫu SMS mới", fontWeight = FontWeight.Bold, fontSize = 16.sp) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(
+                    modifier = Modifier
+                        .heightIn(max = 420.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     Text(
                         "Chọn phong cách để AI tự sáng tạo mẫu mới (giữ nguyên bbb, aaa, ccc, {ngay_mai}):",
                         fontSize = 12.sp,
                         color = SimFlowColors.TextSecondary
                     )
-                    listOf(
-                        "Nhắc nhẹ lịch sự",
-                        "Nghiêm túc theo Nghị quyết 42",
-                        "Ngắn gọn dưới 160 ký tự"
-                    ).forEach { tone ->
+                    aiTones.forEach { tone ->
                         VpGradientButton(
                             text = tone,
                             onClick = {
                                 showAiToneDialog = false
                                 viewModel.generateAiSmsTemplate(tone)
+                            }
+                        )
+                    }
+                    OutlinedTextField(
+                        value = customTone,
+                        onValueChange = { customTone = it },
+                        label = { Text("Hoặc tự nhập phong cách riêng...", fontSize = 12.sp) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    if (customTone.isNotBlank()) {
+                        VpGradientButton(
+                            text = "Tạo mẫu theo yêu cầu riêng",
+                            onClick = {
+                                val promptTone = customTone.trim()
+                                showAiToneDialog = false
+                                viewModel.generateAiSmsTemplate(promptTone)
                             }
                         )
                     }
@@ -1418,10 +1585,19 @@ private fun StepRunCampaign(
                         )
                     )
                 )
-                .padding(20.dp)
         ) {
+            if (state.christmasMode) {
+                SnowfallOverlay(modifier = Modifier.matchParentSize())
+                SnowCapOverlay(modifier = Modifier.align(Alignment.TopCenter))
+                FestiveCompletionBurst(
+                    visible = total > 0 && progress.processedCount >= total && !progress.isRunning,
+                    modifier = Modifier.matchParentSize()
+                )
+            }
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
@@ -1483,72 +1659,83 @@ private fun StepRunCampaign(
                     contentAlignment = Alignment.Center
                 ) {
                     val isLive = progress.isRunning && !progress.isPaused
-                    val sweepBrush = Brush.sweepGradient(
-                        colors = listOf(
-                            Color(0xFF34D399), // Mint
-                            Color(0xFF00B14F), // VPBank Green
-                            Color(0xFF38BDF8), // Cyan
-                            Color(0xFFFBBF24), // Amber Gold
-                            Color(0xFFFF4D5E), // Crimson Coral
-                            Color(0xFF34D399)
+                    if (state.christmasMode) {
+                        SpinningSnowGauge(
+                            animatedRatio = animatedRatio,
+                            orbitAngle = orbitAngle,
+                            rippleScale = rippleScale,
+                            isLive = isLive,
+                            isPaused = progress.isPaused,
+                            modifier = Modifier.fillMaxSize()
                         )
-                    )
-                    Canvas(modifier = Modifier.fillMaxSize()) {
-                        val strokePx = 13.dp.toPx()
-                        val outerRadius = size.minDimension / 2f
-
-                        // Breathing pulse rings
-                        if (isLive) {
-                            drawCircle(
-                                color = Color(0xFF34D399).copy(alpha = (1f - rippleScale) * 0.45f),
-                                radius = outerRadius * rippleScale
+                    } else {
+                        val sweepBrush = Brush.sweepGradient(
+                            colors = listOf(
+                                Color(0xFF34D399), // Mint
+                                Color(0xFF00B14F), // VPBank Green
+                                Color(0xFF38BDF8), // Cyan
+                                Color(0xFFFBBF24), // Amber Gold
+                                Color(0xFFFF4D5E), // Crimson Coral
+                                Color(0xFF34D399)
                             )
-                        }
-
-                        // Background track
-                        drawArc(
-                            color = Color.White.copy(alpha = 0.14f),
-                            startAngle = -90f,
-                            sweepAngle = 360f,
-                            useCenter = false,
-                            style = Stroke(width = strokePx, cap = StrokeCap.Round)
                         )
+                        Canvas(modifier = Modifier.fillMaxSize()) {
+                            val strokePx = 13.dp.toPx()
+                            val outerRadius = size.minDimension / 2f
 
-                        // Rotating colorful orbital halo + 2 glowing SIM dots (Green & Crimson)
-                        rotate(degrees = orbitAngle) {
-                            drawArc(
-                                brush = sweepBrush,
-                                startAngle = 0f,
-                                sweepAngle = if (isLive) 120f else 70f,
-                                useCenter = false,
-                                style = Stroke(width = 4.dp.toPx(), cap = StrokeCap.Round),
-                                alpha = if (isLive) 0.90f else 0.45f
-                            )
-                            drawCircle(
-                                color = Color(0xFF34D399),
-                                radius = 5.dp.toPx(),
-                                center = Offset(size.width / 2f + outerRadius - 4.dp.toPx(), size.height / 2f)
-                            )
-                            drawCircle(
-                                color = Color(0xFFFF4D5E),
-                                radius = 5.dp.toPx(),
-                                center = Offset(size.width / 2f - outerRadius + 4.dp.toPx(), size.height / 2f)
-                            )
-                        }
+                            // Breathing pulse rings
+                            if (isLive) {
+                                drawCircle(
+                                    color = Color(0xFF34D399).copy(alpha = (1f - rippleScale) * 0.45f),
+                                    radius = outerRadius * rippleScale
+                                )
+                            }
 
-                        // Main Sweep-Gradient Progress Arc
-                        if (animatedRatio > 0f) {
+                            // Background track
                             drawArc(
-                                brush = if (progress.isPaused) {
-                                    Brush.sweepGradient(listOf(Color(0xFFFBBF24), Color(0xFFF59E0B), Color(0xFFFBBF24)))
-                                } else {
-                                    sweepBrush
-                                },
+                                color = Color.White.copy(alpha = 0.14f),
                                 startAngle = -90f,
-                                sweepAngle = 360f * animatedRatio,
+                                sweepAngle = 360f,
                                 useCenter = false,
                                 style = Stroke(width = strokePx, cap = StrokeCap.Round)
                             )
+
+                            // Rotating colorful orbital halo + 2 glowing SIM dots (Green & Crimson)
+                            rotate(degrees = orbitAngle) {
+                                drawArc(
+                                    brush = sweepBrush,
+                                    startAngle = 0f,
+                                    sweepAngle = if (isLive) 120f else 70f,
+                                    useCenter = false,
+                                    style = Stroke(width = 4.dp.toPx(), cap = StrokeCap.Round),
+                                    alpha = if (isLive) 0.90f else 0.45f
+                                )
+                                drawCircle(
+                                    color = Color(0xFF34D399),
+                                    radius = 5.dp.toPx(),
+                                    center = Offset(size.width / 2f + outerRadius - 4.dp.toPx(), size.height / 2f)
+                                )
+                                drawCircle(
+                                    color = Color(0xFFFF4D5E),
+                                    radius = 5.dp.toPx(),
+                                    center = Offset(size.width / 2f - outerRadius + 4.dp.toPx(), size.height / 2f)
+                                )
+                            }
+
+                            // Main Sweep-Gradient Progress Arc
+                            if (animatedRatio > 0f) {
+                                drawArc(
+                                    brush = if (progress.isPaused) {
+                                        Brush.sweepGradient(listOf(Color(0xFFFBBF24), Color(0xFFF59E0B), Color(0xFFFBBF24)))
+                                    } else {
+                                        sweepBrush
+                                    },
+                                    startAngle = -90f,
+                                    sweepAngle = 360f * animatedRatio,
+                                    useCenter = false,
+                                    style = Stroke(width = strokePx, cap = StrokeCap.Round)
+                                )
+                            }
                         }
                     }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -1640,6 +1827,39 @@ private fun StepRunCampaign(
                     }
                 }
             }
+        }
+
+        // Floating Mini-HUD Toggle + Bottom Controls
+        val context = LocalContext.current
+        val canOverlay = Build.VERSION.SDK_INT < Build.VERSION_CODES.M || Settings.canDrawOverlays(context)
+        OutlinedButton(
+            onClick = {
+                if (!canOverlay && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    val intent = Intent(
+                        Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                        Uri.parse("package:${context.packageName}")
+                    ).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
+                    runCatching { context.startActivity(intent) }
+                } else {
+                    runCatching {
+                        context.startService(Intent(context, com.simflow.sms.engine.FloatingHudService::class.java))
+                    }
+                    viewModel.showToast("Đã bật Bong bóng Mini nổi (kéo di chuyển trên mọi app)")
+                }
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 8.dp)
+                .heightIn(min = 42.dp),
+            shape = RoundedCornerShape(50),
+            border = BorderStroke(1.dp, if (canOverlay) SimFlowColors.Primary else SimFlowColors.Amber)
+        ) {
+            Text(
+                text = if (canOverlay) "Bật Bong bóng Mini nổi khi lướt app khác" else "Cấp quyền Bong bóng Mini nổi trên app khác",
+                color = if (canOverlay) SimFlowColors.PrimaryDark else SimFlowColors.Amber,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold
+            )
         }
 
         // Bottom Controls
