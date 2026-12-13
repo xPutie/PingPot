@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.simflow.sms.ui.MainViewModel
 import com.simflow.sms.ui.UiState
+import com.simflow.sms.ui.components.DualSimInterleavedLabDialog
 import com.simflow.sms.ui.components.VpGradientButton
 import com.simflow.sms.ui.theme.SimFlowColors
 
@@ -68,6 +69,7 @@ fun SettingsScreen(
 ) {
     val context = LocalContext.current
     var showAddCustomerDialog by remember { mutableStateOf(false) }
+    var showDualSimLabDialog by remember { mutableStateOf(false) }
 
     val smsGranted = ContextCompat.checkSelfPermission(context, Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED
     val phoneStateGranted = ContextCompat.checkSelfPermission(context, Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED
@@ -93,6 +95,41 @@ fun SettingsScreen(
                     fontSize = 12.sp,
                     color = SimFlowColors.Sky
                 )
+            }
+        }
+
+        // Christmas Theme Toggle Card
+        item {
+            Surface(
+                color = SimFlowColors.Surface,
+                shape = RoundedCornerShape(16.dp),
+                border = BorderStroke(1.dp, SimFlowColors.Border)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                        Text(
+                            text = "Hohoho Mode",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp,
+                            color = SimFlowColors.TextPrimary
+                        )
+                        Text(
+                            text = "Bật/tắt giao diện Giáng Sinh, tuyết rơi & vòng tuyết xoay",
+                            fontSize = 11.sp,
+                            color = SimFlowColors.TextSecondary
+                        )
+                    }
+                    Switch(
+                        checked = state.christmasMode,
+                        onCheckedChange = { viewModel.toggleChristmasMode(it) }
+                    )
+                }
             }
         }
 
@@ -483,6 +520,37 @@ fun SettingsScreen(
             }
         }
 
+        // Dual-SIM Interleaved Sandbox Lab (Beta, isolated from main flow)
+        item {
+            Surface(
+                color = SimFlowColors.Surface,
+                shape = RoundedCornerShape(16.dp),
+                border = BorderStroke(1.dp, SimFlowColors.Border)
+            ) {
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text("Phòng thử nghiệm · Gửi xen kẽ 2 SIM (Beta)", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text(
+                        text = "Mô phỏng chạy song song lệch pha cho 2 SIM (không gửi SMS thật, không ảnh hưởng luồng chính).",
+                        fontSize = 11.sp,
+                        color = SimFlowColors.TextSecondary
+                    )
+                    OutlinedButton(
+                        onClick = { showDualSimLabDialog = true },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 44.dp),
+                        shape = RoundedCornerShape(50),
+                        border = BorderStroke(1.dp, SimFlowColors.Primary)
+                    ) {
+                        Text("Mở Lab Test Xen Kẽ 2 SIM", color = SimFlowColors.Primary, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+
         // Manual Customer Entry & Reset
         item {
             Surface(
@@ -512,6 +580,10 @@ fun SettingsScreen(
                 }
             }
         }
+    }
+
+    if (showDualSimLabDialog) {
+        DualSimInterleavedLabDialog(onDismiss = { showDualSimLabDialog = false })
     }
 
     if (showAddCustomerDialog) {
